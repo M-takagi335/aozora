@@ -25,6 +25,10 @@
     <header class="header">
       <div class="wordmark"><svg><use href="#book"/></svg><span>ひとふみ</span></div>
       <div class="tools">
+        <select id="reading-mode" aria-label="閲覧モード">
+          <option value="sentence">一文のみ</option>
+          <option value="alternate">一文と詳細</option>
+        </select>
         <button type="button" id="theme" class="icon" aria-label="配色を切り替える" title="配色を切り替える"><svg><use href="#moon"/></svg></button>
         <button type="button" id="open-saved" class="icon" aria-label="ブックマーク一覧" title="ブックマーク一覧"><svg><use href="#list"/></svg></button>
       </div>
@@ -33,6 +37,7 @@
       <div id="sheet" class="sheet">
         <div id="scroll" class="scroll" tabindex="0" aria-label="本文">
           <blockquote id="sentence" aria-live="polite"></blockquote>
+          <section id="inline-details" class="inline-details" aria-label="一文の出典" hidden></section>
         </div>
       </div>
       <div id="message" class="message" role="status"></div>
