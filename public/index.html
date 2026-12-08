@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f7f4ed">
+  <meta name="description" content="青空文庫の作品から、ページをめくるたびに偶然の一文と出会う。">
+  <title>ひとふみ</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6c-2.5-2.4-6-2.7-9-1v13c3-1.7 6.5-1.4 9 1 2.5-2.4 6-2.7 9-1V5c-3-1.7-6.5-1.4-9 1Zm0 0v13"/></symbol>
+    <symbol id="left" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></symbol>
+    <symbol id="right" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></symbol>
+    <symbol id="bookmark" viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4-6 4z"/></symbol>
+    <symbol id="list" viewBox="0 0 24 24"><path d="M8 5h12M8 12h12M8 19h12M4 5h.01M4 12h.01M4 19h.01"/></symbol>
+    <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></symbol>
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M20.8 14.9A9.2 9.2 0 0 1 9.1 3.2 9 9 0 1 0 20.8 14.9Z"/></symbol>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  </svg>
+  <div class="layout">
+    <header class="header">
+      <div class="wordmark"><svg><use href="#book"/></svg><span>ひとふみ</span></div>
+      <div class="tools">
+        <button type="button" id="theme" class="icon" aria-label="配色を切り替える" title="配色を切り替える"><svg><use href="#moon"/></svg></button>
+        <button type="button" id="open-saved" class="icon" aria-label="ブックマーク一覧" title="ブックマーク一覧"><svg><use href="#list"/></svg></button>
+      </div>
+    </header>
+    <main id="reader" class="reader" aria-label="一文の閲覧">
+      <div id="sheet" class="sheet">
+        <div id="scroll" class="scroll" tabindex="0" aria-label="本文">
+          <blockquote id="sentence" aria-live="polite"></blockquote>
+        </div>
+      </div>
+      <div id="message" class="message" role="status"></div>
+      <button type="button" id="retry" class="retry" hidden>再試行</button>
+    </main>
+    <nav class="navigation" aria-label="閲覧操作">
+      <button type="button" id="previous" class="page-button" disabled><svg><use href="#left"/></svg><span>前の一文</span></button>
+      <div class="actions">
+        <button type="button" id="info-button" class="icon" aria-label="出典を見る" title="出典を見る" disabled><svg><use href="#info"/></svg></button>
+        <button type="button" id="save" class="icon" aria-label="ブックマークに保存" title="ブックマークに保存" aria-pressed="false" disabled><svg><use href="#bookmark"/></svg></button>
+      </div>
+      <button type="button" id="next" class="page-button" disabled><span>次の一文</span><svg><use href="#right"/></svg></button>
+      <button type="button" id="return" class="page-button" hidden><svg><use href="#left"/></svg><span>一覧に戻る</span></button>
+    </nav>
+  </div>
+  <dialog id="details" aria-labelledby="detail-heading">
+    <div class="dialog-heading">
+      <h1 id="detail-heading">一文の出典</h1>
+      <form method="dialog"><button class="icon" aria-label="閉じる" autofocus><svg><use href="#close"/></svg></button></form>
+    </div>
+    <div id="detail-content" class="dialog-content"></div>
+  </dialog>
+  <dialog id="saved" aria-labelledby="saved-heading">
+    <div class="dialog-heading">
+      <h1 id="saved-heading">ブックマーク</h1>
+      <form method="dialog"><button class="icon" aria-label="閉じる" autofocus><svg><use href="#close"/></svg></button></form>
+    </div>
+    <div id="saved-list" class="dialog-content"></div>
+  </dialog>
+</body>
+</html>
