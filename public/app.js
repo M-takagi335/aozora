@@ -16,23 +16,29 @@ const retry = byId('retry');
 const message = byId('message');
 const mode = byId('reading-mode');
 const inlineDetails = byId('inline-details');
-const storageKey = 'hitofumi.bookmarks.v1';
+const collections = {
+  bookmarks: { label: 'ブックマーク', key: 'hitofumi.bookmarks.v1', matches: sameSentence, items: [] },
+  reading: { label: '読みたい', key: 'hitofumi.reading-list.v1', matches: (a, b) => a.metadata.id === b.metadata.id, items: [] },
+};
 const appearance = matchMedia('(prefers-color-scheme: dark)');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 let works, pending, retryAction, animation;
 let history = [], cursor = -1, savedPage = null;
 let playback = null, detailPage = false, homeDetail = false;
-let bookmarks = [], busy = false, overrideTheme;
+let activeCollection = collections.bookmarks;
+let busy = false, overrideTheme;
 
+for (const collection of Object.values(collections)) {
+  try {
+    const stored = JSON.parse(localStorage.getItem(collection.key));
+    if (Array.isArray(stored)) collection.items = stored;
+  } catch { /* The other list can still be loaded. */ }
+}
 try {
-  bookmarks = JSON.parse(localStorage.getItem(storageKey) || '[]');
-  if (!Array.isArray(bookmarks)) bookmarks = [];
   overrideTheme = localStorage.getItem('hitofumi.theme');
   if (localStorage.getItem('hitofumi.reading-mode') === 'alternate') mode.value = 'alternate';
-} catch {
-  bookmarks = [];
-}
+} catch { /* Use the default appearance and reading mode. */ }
 
 function current() {
   return playback?.pages[playback.index] || savedPage || history[cursor];
@@ -60,7 +66,7 @@ applyTheme();
 
 function syncControls() {
   const page = current();
-  const marked = page && bookmarks.some(item => sameSentence(item, page));
+  const marked = page && collections.bookmarks.items.some(item => sameSentence(item, page));
   const alternate = mode.value === 'alternate';
   previous.hidden = next.hidden = Boolean(savedPage && !alternate);
   returnButton.hidden = !(savedPage || playback);
@@ -68,7 +74,7 @@ function syncControls() {
   previous.disabled = busy || (!detailPage && (savedPage || (playback ? playback.index === 0 : cursor <= 0)));
   const canShowDetails = alternate && !detailPage;
   next.disabled = busy || !page || Boolean(!canShowDetails &&
-    (savedPage || (playback && playback.index === playback.pages.length - 1 && !bookmarks.length)));
+    (savedPage || (playback && playback.index === playback.pages.length - 1 && !playback.collection.items.length)));
   openDetails.disabled = !page || detailPage;
   save.disabled = !page;
   byId('open-saved').disabled = busy;
@@ -125,8 +131,8 @@ async function advance(direction) {
   if (savedPage) return;
   if (playback) {
     const index = playback.index + direction;
-    if (index === playback.pages.length && bookmarks.length) {
-      playback.pages.push(...shuffleBookmarks(current()));
+    if (index === playback.pages.length && playback.collection.items.length) {
+      playback.pages.push(...shuffleCollection(playback.collection, current()));
     }
     if (index < 0 || index >= playback.pages.length) return;
     playback.index = index;
@@ -179,7 +185,8 @@ function add(parent, tag, value, className) {
   return element;
 }
 
-function renderDetails(panel, { metadata, text }, modal) {
+function renderDetails(panel, page, modal) {
+  const { metadata, text } = page;
   panel.replaceChildren();
   const title = [metadata.title, metadata.subtitle].filter(Boolean).join('　');
   if (modal) add(panel, 'blockquote', text, 'detail-quote');
@@ -199,6 +206,24 @@ function renderDetails(panel, { metadata, text }, modal) {
   card.href = metadata.readerUrl || metadata.cardUrl;
   card.target = '_blank';
   card.rel = 'noopener noreferrer';
+  const reading = collections.reading;
+  const readingButton = add(panel, 'button', '読みたい', 'save-reading');
+  readingButton.setAttribute('aria-label', '読みたい');
+  let marked = reading.items.some(item => reading.matches(item, page));
+  const updateReadingButton = () => {
+    readingButton.setAttribute('aria-pressed', String(marked));
+    readingButton.textContent = marked ? '✓ 読みたい' : '読みたい';
+  };
+  updateReadingButton();
+  const readingStatus = add(panel, 'span', '', 'reading-status');
+  readingStatus.setAttribute('role', 'status');
+  readingButton.onclick = () => {
+    const result = toggleSaved(reading, page);
+    if (result !== null) marked = result;
+    updateReadingButton();
+    readingStatus.textContent = result === null ? '端末に保存できませんでした。'
+      : result ? '読みたいに追加しました。' : '読みたいから外しました。';
+  };
   const provenance = add(panel, 'details', '');
   add(provenance, 'summary', '底本・入力・校正と利用情報');
   add(provenance, 'p', metadata.copyright);
@@ -216,26 +241,31 @@ openDetails.onclick = () => {
   details.scrollTop = 0;
 };
 
-save.onclick = () => {
-  const page = current();
-  const index = bookmarks.findIndex(item => sameSentence(item, page));
+function toggleSaved(collection, page) {
+  const index = collection.items.findIndex(item => collection.matches(item, page));
   const updated = index < 0
-    ? [{ ...page, savedAt: new Date().toISOString() }, ...bookmarks]
-    : bookmarks.filter((_, i) => i !== index);
+    ? [{ ...page, savedAt: new Date().toISOString() }, ...collection.items]
+    : collection.items.filter((_, i) => i !== index);
   try {
-    localStorage.setItem(storageKey, JSON.stringify(updated));
-    bookmarks = updated;
-    if (playback && index >= 0) {
-      playback.pages = playback.pages.filter((item, position) => position <= playback.index || !sameSentence(item, page));
-    }
-    if (!retryAction) status(index < 0 ? 'ブックマークに保存しました' : 'ブックマークを解除しました');
-    syncControls();
+    localStorage.setItem(collection.key, JSON.stringify(updated));
   } catch {
-    if (!retryAction) status('端末にブックマークを保存できませんでした。');
+    return null;
   }
+  collection.items = updated;
+  if (playback?.collection === collection && index >= 0) {
+    playback.pages = playback.pages.filter((item, position) => position <= playback.index || !collection.matches(item, page));
+  }
+  syncControls();
+  return index < 0;
+}
+
+save.onclick = () => {
+  const result = toggleSaved(collections.bookmarks, current());
+  if (!retryAction) status(result === null ? '端末にブックマークを保存できませんでした。'
+    : result ? 'ブックマークに保存しました' : 'ブックマークを解除しました');
 };
 
-function enterBookmarks(item, randomPlayback = null) {
+function enterSavedReader(item, randomPlayback = null) {
   if (!savedPage && !playback) homeDetail = detailPage;
   savedPage = item;
   playback = randomPlayback;
@@ -246,41 +276,59 @@ function enterBookmarks(item, randomPlayback = null) {
   scroll.focus();
 }
 
-function shuffleBookmarks(lastPage) {
-  const pages = [...bookmarks];
+function shuffleCollection(collection, lastPage) {
+  const pages = [...collection.items];
   for (let i = pages.length - 1; i > 0; i--) {
     const j = randomIndex(i + 1);
     [pages[i], pages[j]] = [pages[j], pages[i]];
   }
-  if (lastPage && pages.length > 1 && sameSentence(pages[0], lastPage)) {
+  if (lastPage && pages.length > 1 && collection.matches(pages[0], lastPage)) {
     const index = 1 + randomIndex(pages.length - 1);
     [pages[0], pages[index]] = [pages[index], pages[0]];
   }
   return pages;
 }
 
-function showBookmarks() {
+function paintCollection() {
+  const collection = activeCollection;
+  byId('bookmarks-tab').setAttribute('aria-pressed', String(collection === collections.bookmarks));
+  byId('reading-tab').setAttribute('aria-pressed', String(collection === collections.reading));
   const panel = byId('saved-list');
   panel.replaceChildren();
-  if (!bookmarks.length) add(panel, 'p', 'ブックマークはまだありません。');
+  if (!collection.items.length) add(panel, 'p', collection === collections.reading
+    ? '出典画面の「読みたい」から作品を追加できます。' : 'ブックマークはまだありません。');
   else {
     const random = add(panel, 'button', 'ランダムに読む', 'random-saved');
     random.type = 'button';
-    random.onclick = () => enterBookmarks(null, { pages: shuffleBookmarks(), index: 0 });
+    random.onclick = () => enterSavedReader(null, { collection, pages: shuffleCollection(collection), index: 0 });
     const list = add(panel, 'ul', '', 'saved-items');
     const format = new Intl.DateTimeFormat('ja-JP', { dateStyle: 'medium', timeStyle: 'short' });
-    for (const item of [...bookmarks].sort((a, b) => b.savedAt.localeCompare(a.savedAt))) {
+    for (const item of [...collection.items].sort((a, b) => b.savedAt.localeCompare(a.savedAt))) {
       const button = add(add(list, 'li', ''), 'button', '', 'saved-item');
-      add(button, 'span', item.text);
+      if (collection === collections.reading) {
+        add(button, 'span', [item.metadata.title, item.metadata.subtitle].filter(Boolean).join('　'));
+        add(button, 'small', item.metadata.authors.join('、'));
+      } else add(button, 'span', item.text);
       add(button, 'time', format.format(new Date(item.savedAt))).dateTime = item.savedAt;
-      button.onclick = () => enterBookmarks(item);
+      button.onclick = () => enterSavedReader(item);
     }
   }
-  saved.showModal();
   saved.scrollTop = 0;
 }
 
-byId('open-saved').onclick = showBookmarks;
+function showSavedList() {
+  paintCollection();
+  saved.showModal();
+}
+
+for (const [id, collection] of [['bookmarks-tab', collections.bookmarks], ['reading-tab', collections.reading]]) {
+  byId(id).onclick = () => {
+    activeCollection = collection;
+    paintCollection();
+  };
+}
+
+byId('open-saved').onclick = showSavedList;
 returnButton.onclick = () => {
   const single = Boolean(savedPage);
   savedPage = null;
@@ -288,7 +336,7 @@ returnButton.onclick = () => {
   detailPage = homeDetail;
   status();
   paint();
-  if (single) showBookmarks();
+  if (single) showSavedList();
   else byId('open-saved').focus();
   if (!current()) advance(1);
 };
@@ -301,21 +349,34 @@ document.addEventListener('keydown', event => {
 });
 
 let gesture;
+function horizontalSwipe(touch) {
+  const x = touch.clientX - gesture.x;
+  const y = touch.clientY - gesture.y;
+  return Math.abs(x) >= 42 && Math.abs(x) > 1.45 * Math.abs(y) ? x : 0;
+}
+
 reader.addEventListener('touchstart', event => {
   const touch = event.touches[0];
-  gesture = event.touches.length === 1 && !event.target.closest('button')
+  gesture = event.touches.length === 1
     ? { x: touch.clientX, y: touch.clientY, id: touch.identifier } : null;
 }, { passive: true });
+reader.addEventListener('touchmove', event => {
+  if (!gesture || event.touches.length !== 1) return;
+  const touch = event.touches[0];
+  if (touch.identifier === gesture.id && horizontalSwipe(touch) && event.cancelable) event.preventDefault();
+}, { passive: false });
 reader.addEventListener('touchcancel', () => { gesture = null; });
 reader.addEventListener('touchend', event => {
   if (!gesture) return;
   const touch = Array.from(event.changedTouches).find(point => point.identifier === gesture.id);
   if (touch && !event.touches.length) {
-    const x = touch.clientX - gesture.x;
-    const y = touch.clientY - gesture.y;
-    if (Math.abs(x) >= 42 && Math.abs(x) > 1.45 * Math.abs(y)) advance(x < 0 ? 1 : -1);
+    const x = horizontalSwipe(touch);
+    if (x) {
+      if (event.cancelable) event.preventDefault();
+      advance(x < 0 ? 1 : -1);
+    }
   }
   gesture = null;
-}, { passive: true });
+}, { passive: false });
 
 advance(1);

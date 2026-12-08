@@ -30,7 +30,7 @@
           <option value="alternate">一文と詳細</option>
         </select>
         <button type="button" id="theme" class="icon" aria-label="配色を切り替える" title="配色を切り替える"><svg><use href="#moon"/></svg></button>
-        <button type="button" id="open-saved" class="icon" aria-label="ブックマーク一覧" title="ブックマーク一覧"><svg><use href="#list"/></svg></button>
+        <button type="button" id="open-saved" class="icon" aria-label="保存一覧" title="保存一覧"><svg><use href="#list"/></svg></button>
       </div>
     </header>
     <main id="reader" class="reader" aria-label="一文の閲覧">
@@ -62,8 +62,12 @@
   </dialog>
   <dialog id="saved" aria-labelledby="saved-heading">
     <div class="dialog-heading">
-      <h1 id="saved-heading">ブックマーク</h1>
+      <h1 id="saved-heading">保存一覧</h1>
       <form method="dialog"><button class="icon" aria-label="閉じる" autofocus><svg><use href="#close"/></svg></button></form>
+    </div>
+    <div class="collection-switch" role="group" aria-label="保存の種類">
+      <button type="button" id="bookmarks-tab" aria-pressed="true">ブックマーク</button>
+      <button type="button" id="reading-tab" aria-pressed="false">読みたい</button>
     </div>
     <div id="saved-list" class="dialog-content"></div>
   </dialog>

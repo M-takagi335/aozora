@@ -52,6 +52,12 @@ svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width:
 .inline-details { width: min(100%, 520px); margin-inline: auto; padding: 0 4px; }
 .inline-details h1 { font: 500 1.65rem/1.55 var(--reader); margin: 0 0 18px; }
 .random-saved { min-height: 44px; padding: 0 12px; margin-bottom: 10px; border: 1px solid var(--line); }
+.collection-switch { display: flex; gap: 6px; padding: 12px 22px 0; }
+.collection-switch button, .save-reading { min-height: 40px; padding-inline: 12px; font-size: .86rem; }
+.collection-switch button[aria-pressed=true], .save-reading[aria-pressed=true] { background: var(--hover); }
+.save-reading { border: 1px solid var(--line); }
+.reading-status { margin-inline-start: 10px; font-size: .75rem; color: var(--quiet); }
+.saved-item small { color: var(--quiet); }
 .navigation:has(#return:not([hidden])) { flex-wrap: wrap; }
 .navigation:has(#return:not([hidden])) #return { flex-basis: 100%; justify-content: center; }
 .icon { display: inline-grid; place-items: center; width: 44px; height: 44px; }
