@@ -1,6 +1,7 @@
 const AudioContext = window.AudioContext || window.webkitAudioContext;
 const key = 'hitofumi.page-turn-sound';
-let context, buffer, source, resume;
+const volumeKey = 'hitofumi.page-turn-volume';
+let context, buffer, source, resume, gain;
 let enabled = false;
 let turn = 0;
 const unlockWindow = 150;
@@ -30,7 +31,7 @@ export function playPageSound() {
     try {
       const player = context.createBufferSource();
       player.buffer = buffer;
-      player.connect(context.destination);
+      player.connect(gain);
       player.onended = () => {
         player.disconnect();
         if (source === player) source = undefined;
@@ -43,8 +44,21 @@ export function playPageSound() {
   else resume?.then(start);
 }
 
-export function setupPageSound(input) {
-  try { enabled = localStorage.getItem(key) === 'on'; } catch { /* Default to off. */ }
+export function setupPageSound(input, slider, value) {
+  try {
+    enabled = localStorage.getItem(key) === 'on';
+    const storedVolume = localStorage.getItem(volumeKey);
+    if (storedVolume !== null) slider.value = storedVolume;
+  } catch { /* Use default settings. */ }
+  const applyVolume = () => {
+    value.value = slider.value + '%';
+    if (gain) gain.gain.value = slider.valueAsNumber / 100;
+  };
+  slider.oninput = applyVolume;
+  slider.onchange = () => {
+    try { localStorage.setItem(volumeKey, slider.value); } catch { /* Keep the setting for this visit. */ }
+  };
+  applyVolume();
   input.checked = enabled;
   input.onchange = () => {
     enabled = input.checked;
@@ -57,6 +71,9 @@ export function setupPageSound(input) {
   document.addEventListener('click', unlockPageSound, { capture: true });
   try {
     context = new AudioContext();
+    gain = context.createGain();
+    gain.connect(context.destination);
+    applyVolume();
     fetch('/mekurusound.wav').then(response => {
       if (!response.ok) throw new Error('Could not load the page sound');
       return response.arrayBuffer();

@@ -83,6 +83,13 @@
         <span>ページめくり音</span>
         <input type="checkbox" id="page-turn-sound" role="switch">
       </label>
+      <div class="volume-setting">
+        <div class="setting-row">
+          <label for="page-turn-volume">音量</label>
+          <output id="page-turn-volume-value" for="page-turn-volume">100%</output>
+        </div>
+        <input type="range" id="page-turn-volume" min="0" max="100" step="1" value="100">
+      </div>
     </div>
   </dialog>
 </body>

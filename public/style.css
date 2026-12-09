@@ -90,6 +90,9 @@ dialog::backdrop { background: #101a1e88; }
 .dialog-content { padding: 20px 22px 26px; overflow-wrap: anywhere; }
 .setting-row { display: flex; align-items: center; justify-content: space-between; min-height: 44px; gap: 12px; cursor: pointer; }
 #page-turn-sound { width: 20px; height: 20px; accent-color: var(--accent); }
+.volume-setting { border-top: 1px solid var(--line); margin-top: 8px; }
+#page-turn-volume { display: block; width: 100%; min-height: 28px; margin: 0; accent-color: var(--accent); }
+#page-turn-volume-value { color: var(--quiet); font-size: .85rem; font-variant-numeric: tabular-nums; }
 .detail-quote { font: 500 1.2rem/1.85 var(--reader); white-space: pre-line; }
 dt { font-size: .8rem; color: var(--quiet); margin-top: 12px; }
 dd { margin: 4px 0; }

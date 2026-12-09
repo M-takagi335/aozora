@@ -18,7 +18,7 @@ const retry = byId('retry');
 const message = byId('message');
 const mode = byId('reading-mode');
 const inlineDetails = byId('inline-details');
-setupPageSound(byId('page-turn-sound'));
+setupPageSound(byId('page-turn-sound'), byId('page-turn-volume'), byId('page-turn-volume-value'));
 byId('open-settings').onclick = () => settings.showModal();
 const collections = {
   bookmarks: { label: 'ブックマーク', key: 'hitofumi.bookmarks.v1', matches: sameSentence, items: [] },
