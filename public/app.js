@@ -1,4 +1,5 @@
 import { chooseWork, chooseSentence, loadCatalog, loadWork, randomIndex, sameSentence } from './data.js';
+import { setupPageSound, unlockPageSound, playPageSound } from './page-sound.js';
 
 const byId = id => document.getElementById(id);
 const reader = byId('reader');
@@ -10,12 +11,15 @@ const next = byId('next');
 const save = byId('save');
 const openDetails = byId('info-button');
 const details = byId('details');
+const settings = byId('settings');
 const saved = byId('saved');
 const returnButton = byId('return');
 const retry = byId('retry');
 const message = byId('message');
 const mode = byId('reading-mode');
 const inlineDetails = byId('inline-details');
+setupPageSound(byId('page-turn-sound'));
+byId('open-settings').onclick = () => settings.showModal();
 const collections = {
   bookmarks: { label: 'ブックマーク', key: 'hitofumi.bookmarks.v1', matches: sameSentence, items: [] },
   reading: { label: '読みたい', key: 'hitofumi.reading-list.v1', matches: (a, b) => a.metadata.id === b.metadata.id, items: [] },
@@ -94,6 +98,7 @@ function paint(direction = 0) {
   scroll.setAttribute('aria-label', detailPage ? '一文の出典' : '本文');
   scroll.scrollTop = 0;
   animation?.cancel();
+  if (direction) playPageSound();
   if (direction && !reducedMotion.matches) {
     animation = sheet.animate([
       { transform: 'perspective(1200px) translateX(' + (direction * 24) + 'px) rotateY(' + (direction * 7) + 'deg)', opacity: .18 },
@@ -119,8 +124,13 @@ function prepare(excludedId) {
   return { reference, result: requestWork(reference) };
 }
 
+function turnPage(direction) {
+  unlockPageSound();
+  advance(direction);
+}
+
 async function advance(direction) {
-  if (busy || details.open || saved.open) return;
+  if (busy || details.open || saved.open || settings.open) return;
   const alternate = mode.value === 'alternate';
   if (alternate && current() && (direction > 0 ? !detailPage : detailPage)) {
     detailPage = !detailPage;
@@ -168,14 +178,14 @@ async function advance(direction) {
   } catch {
     // Keep the chosen work across network retries so availability cannot bias the draw.
     if (pending) pending.result = null;
-    status('一文を読み込めませんでした。', () => advance(direction));
+    status('一文を読み込めませんでした。', () => turnPage(direction));
   } finally {
     busy = false;
     syncControls();
   }
 }
-previous.onclick = () => advance(-1);
-next.onclick = () => advance(1);
+previous.onclick = () => turnPage(-1);
+next.onclick = () => turnPage(1);
 
 function add(parent, tag, value, className) {
   const element = document.createElement(tag);
@@ -342,10 +352,10 @@ returnButton.onclick = () => {
 };
 
 document.addEventListener('keydown', event => {
-  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.repeat || saved.open || details.open || event.target === mode) return;
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.repeat || saved.open || details.open || settings.open || event.target === mode) return;
   if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
   event.preventDefault();
-  advance(event.key === 'ArrowLeft' ? -1 : 1);
+  turnPage(event.key === 'ArrowLeft' ? -1 : 1);
 });
 
 let gesture;
@@ -373,7 +383,7 @@ reader.addEventListener('touchend', event => {
     const x = horizontalSwipe(touch);
     if (x) {
       if (event.cancelable) event.preventDefault();
-      advance(x < 0 ? 1 : -1);
+      turnPage(x < 0 ? 1 : -1);
     }
   }
   gesture = null;

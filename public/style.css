@@ -88,6 +88,8 @@ dialog::backdrop { background: #101a1e88; }
 .dialog-heading { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; padding: 10px 16px 10px 22px; border-bottom: 1px solid var(--line); background: var(--paper); }
 .dialog-heading h1 { font: 600 1.2rem var(--reader); margin: 0; }
 .dialog-content { padding: 20px 22px 26px; overflow-wrap: anywhere; }
+.setting-row { display: flex; align-items: center; justify-content: space-between; min-height: 44px; gap: 12px; cursor: pointer; }
+#page-turn-sound { width: 20px; height: 20px; accent-color: var(--accent); }
 .detail-quote { font: 500 1.2rem/1.85 var(--reader); white-space: pre-line; }
 dt { font-size: .8rem; color: var(--quiet); margin-top: 12px; }
 dd { margin: 4px 0; }
@@ -107,5 +109,7 @@ summary { cursor: pointer; }
 }
 @media (max-width: 360px) {
   .wordmark { font-size: 1rem; gap: 5px; white-space: nowrap; }
-  .tools { gap: 2px; }
+  .wordmark svg { display: none; }
+  .tools { gap: 0; }
+  .tools .icon { width: 40px; }
 }

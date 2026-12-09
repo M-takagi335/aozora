@@ -20,6 +20,7 @@
     <symbol id="moon" viewBox="0 0 24 24"><path d="M20.8 14.9A9.2 9.2 0 0 1 9.1 3.2 9 9 0 1 0 20.8 14.9Z"/></symbol>
     <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19"/></symbol>
     <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="settings-icon" viewBox="0 0 24 24"><path d="M4 7h7m4 0h5M4 17h5m4 0h7"/><circle cx="13" cy="7" r="2"/><circle cx="11" cy="17" r="2"/></symbol>
   </svg>
   <div class="layout">
     <header class="header">
@@ -31,6 +32,7 @@
         </select>
         <button type="button" id="theme" class="icon" aria-label="配色を切り替える" title="配色を切り替える"><svg><use href="#moon"/></svg></button>
         <button type="button" id="open-saved" class="icon" aria-label="保存一覧" title="保存一覧"><svg><use href="#list"/></svg></button>
+        <button type="button" id="open-settings" class="icon" aria-label="設定" title="設定"><svg><use href="#settings-icon"/></svg></button>
       </div>
     </header>
     <main id="reader" class="reader" aria-label="一文の閲覧">
@@ -70,6 +72,18 @@
       <button type="button" id="reading-tab" aria-pressed="false">読みたい</button>
     </div>
     <div id="saved-list" class="dialog-content"></div>
+  </dialog>
+  <dialog id="settings" aria-labelledby="settings-heading">
+    <div class="dialog-heading">
+      <h1 id="settings-heading">設定</h1>
+      <form method="dialog"><button class="icon" aria-label="閉じる" autofocus><svg><use href="#close"/></svg></button></form>
+    </div>
+    <div class="dialog-content">
+      <label class="setting-row" for="page-turn-sound">
+        <span>ページめくり音</span>
+        <input type="checkbox" id="page-turn-sound" role="switch">
+      </label>
+    </div>
   </dialog>
 </body>
 </html>

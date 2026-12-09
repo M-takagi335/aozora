@@ -13,7 +13,9 @@ createServer(async (request, response) => {
     const relative = url.pathname === '/' ? '/index.html' : decodeURIComponent(url.pathname);
     const file = resolve(root, '.' + relative);
     if (!file.startsWith(resolve(root) + sep) || !(await stat(file)).isFile()) throw new Error('Not found');
-    response.writeHead(200, { 'Content-Type': (mime[extname(file)] || 'application/octet-stream') + '; charset=utf-8' });
+    const type = extname(file) === '.wav' ? 'audio/wav'
+      : (mime[extname(file)] || 'application/octet-stream') + '; charset=utf-8';
+    response.writeHead(200, { 'Content-Type': type });
     createReadStream(file).pipe(response);
   } catch {
     response.writeHead(404).end('Not found');
